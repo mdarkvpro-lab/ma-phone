@@ -1,0 +1,11 @@
+{
+  "name": "ma-phone",
+  "version": "0.1.0",
+  "description": "Normalise Moroccan phone numbers to +212XXXXXXXXX",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "engines": { "node": ">=24" }
+}
