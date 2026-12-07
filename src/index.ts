@@ -79,7 +79,7 @@ export function normalise(input: string): Result {
   if (national.length > 9) return fail("TOO_LONG");
 
   const first = national[0];
-  if (first === "6" || first === "7" || first === "8") return { ok: true, number: `+${COUNTRY}${national}`, kind: "mobile" };
+  if (first === "6" || first === "7") return { ok: true, number: `+${COUNTRY}${national}`, kind: "mobile" };
   if (first === "5") return { ok: true, number: `+${COUNTRY}${national}`, kind: "landline" };
   return fail("UNKNOWN_PREFIX");
 }
