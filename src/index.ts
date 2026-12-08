@@ -99,6 +99,9 @@ export type Formatted = { ok: true; text: string } | { ok: false; error: ErrorCo
  * format("0612345678", "national") → "06 12 34 56 78"
  */
 export function format(input: string, style: FormatStyle = "international"): Formatted {
+  if (style !== "international" && style !== "national") {
+    throw new TypeError(`format: unknown style ${JSON.stringify(style)}, expected "international" or "national"`);
+  }
   const result = normalise(input);
   if (!result.ok) return result;
 

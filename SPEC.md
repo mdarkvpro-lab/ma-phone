@@ -61,7 +61,11 @@ type Formatted = { ok: true; text: string } | { ok: false; error: ErrorCode }
 The 9 national digits are written as the first digit, then four pairs:
 - `"international"` (default): `+212 6 12 34 56 78`, landline `+212 5 22 12 34 56`
 - `"national"`: `06 12 34 56 78`, landline `05 22 12 34 56`
-Formatting the output again gives the same text, and `normalise(format(x).text)` equals `normalise(x)`.
+Any other `style` (wrong case such as `"National"`, `null`, a typo) throws a `TypeError`, whatever the input; it is checked before the number. Leaving `style` out (or passing `undefined`) means `"international"`.
+
+When `format(x).ok` is true:
+- formatting the output again with the same style gives the same text: `format(format(x, s).text, s).text === format(x, s).text`;
+- `normalise(format(x, s).text)` equals `normalise(x)`.
 
 ## Out of scope
 - Checking that a number really exists or which operator it belongs to.
