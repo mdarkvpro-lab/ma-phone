@@ -57,6 +57,15 @@ test("allows a command that neither writes nor names tests/", () => {
   assert.equal(bash("ls src > /tmp/list"), "allow");
 });
 
+// Findings #1, #3, #4: bare folder name, a flag before -i, and cd into tests/.
+for (const cmd of ["rm -rf tests", "sed -E -i s/a/b/ tests/x", "perl -p -i -e s/a/b/ tests/x", "cd tests && truncate -s0 normalise.test.ts", "cd tests; echo x > a"]) {
+  test(`denies write: ${cmd}`, () => assert.equal(bash(cmd), "deny"));
+}
+test("allows listing and reading tests/", () => {
+  assert.equal(bash("ls tests/"), "allow");
+  assert.equal(bash("cat tests/format.test.ts | head"), "allow");
+});
+
 // File tools.
 test("denies Edit of a committed test file", () => {
   const r = run({ tool_name: "Edit", tool_input: { file_path: path.join(project, "tests/normalise.test.ts"), old_string: "a", new_string: "b" } });

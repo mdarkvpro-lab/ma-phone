@@ -25,8 +25,14 @@ process.stdin.on("end", () => {
   }
   if (tool === "Bash") {
     const cmd = args.command || "";
-    const writes = /(>|\btee\b|\bsed\s+-i|\bperl\s+-i|\brm\b|\bmv\b|\bcp\b|\btruncate\b|\bgit\s+(checkout|restore|rm|mv)\b)/;
-    if (/(^|[\s'"=\\/])tests?[\\/]/.test(cmd) && writes.test(cmd)) {
+    const isTestsPath = (p) => /(^|[\\/])tests?([\\/]|$)/.test(p);
+    // A redirect counts only when its target is in tests/ (2>&1, => and > /tmp/x do not).
+    const redirect = /(?<![=-])(?:&>>?|>\||\d*>>?)\s*['"]?([^\s'";&|<>]+)/g;
+    const redirectsIntoTests = [...cmd.matchAll(redirect)].some((m) => isTestsPath(m[1]));
+    const writes = /\btee\b|\bsed\b[^|;&]*\s-[a-zA-Z]*i|\bperl\b[^|;&]*\s-[a-zA-Z]*i|\brm\b|\bmv\b|\bcp\b|\btruncate\b|\bgit\s+(checkout|restore|rm|mv)\b/;
+    const namesTests = /(^|[\s'"=\\/])tests?([\\/]|$|[\s'";&|)])/.test(cmd);
+    const cdIntoTests = /\bcd\s+['"]?(\S*[\\/])?tests?([\\/'"]|\s|$|[;&|])/.test(cmd);
+    if (redirectsIntoTests || ((namesTests || cdIntoTests) && writes.test(cmd)) || (cdIntoTests && /\d*>/.test(cmd))) {
       return deny("Tests are locked. This shell command would change tests/. Change the code in src/ instead.");
     }
   }
