@@ -88,3 +88,25 @@ export function normalise(input: string): Result {
 function stripTrunkZero(rest: string): string {
   return rest.startsWith("0") ? rest.slice(1) : rest;
 }
+
+export type FormatStyle = "international" | "national";
+
+export type Formatted = { ok: true; text: string } | { ok: false; error: ErrorCode };
+
+/**
+ * Write a Moroccan number the way people read it, grouped in pairs.
+ * format("0612345678")             → "+212 6 12 34 56 78"
+ * format("0612345678", "national") → "06 12 34 56 78"
+ */
+export function format(input: string, style: FormatStyle = "international"): Formatted {
+  if (style !== "international" && style !== "national") {
+    throw new TypeError(`format: unknown style ${JSON.stringify(style)}, expected "international" or "national"`);
+  }
+  const result = normalise(input);
+  if (!result.ok) return result;
+
+  const national = result.number.slice(1 + COUNTRY.length); // 9 digits
+  const pairs = national.slice(1).match(/\d\d/g)!.join(" ");
+  if (style === "national") return { ok: true, text: `0${national[0]} ${pairs}` };
+  return { ok: true, text: `+${COUNTRY} ${national[0]} ${pairs}` };
+}

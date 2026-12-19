@@ -55,3 +55,34 @@ The test file was unchanged afterwards (`git status` clean).
 - The hook matches paths and command text. A determined agent could still write a script elsewhere that edits
   `tests/`. The real guarantee is the review rule: read the `tests/` diff before every merge.
 - Property tests use a small seeded generator instead of a library, to keep zero dependencies.
+
+# Project 03 notes: the review crew
+
+## The crew
+Three subagents in `.claude/agents/`, each with the fewest tools that do the job:
+- `reviewer`: Read, Grep, Glob only. It reports and never edits.
+- `test-writer`: may only create new files in `tests/`. A hook in its frontmatter refuses any other path.
+- `docs-writer`: may only edit `README.md` and `NOTES.md`. It never touches `SPEC.md`.
+
+## The change I reviewed
+I added `format()`, which writes a number as `+212 6 12 34 56 78` or `06 12 34 56 78`. Then the reviewer read it,
+along with the lock-tests hook.
+
+## Real finding: format() accepted any style
+`format("0612345678", "National")` (or `null`, from plain JS) did not fail. It silently returned the international
+form. TypeScript only catches this in typed callers.
+- Reproduced: the two tests below call it with `"National"` and `null`. Before the fix they failed, because no error was thrown.
+- Test first: `tests/format.test.ts`, "unknown style throws TypeError", failed on purpose (f04a90a).
+- Fix: `format()` checks `style` before anything else and throws a `TypeError` (602883b). SPEC.md says so too.
+
+The reviewer also found holes in the lock-tests hook. I reproduced five of them by piping tool calls into the
+hook: `rm -rf tests`, `echo x >tests/x` and `sed -E -i ... tests/x` got through, and so did
+`cd tests && truncate ...`. Meanwhile `node --test tests/ 2>&1` was wrongly blocked. I wrote the failing tests in
+`.claude/hooks/lock-tests.test.js` first, then fixed the hook. A redirect now counts only when its target is in
+`tests/`. Run them with `node --test .claude/hooks/` (29 pass).
+
+## False finding: `..` paths in only-paths
+The reviewer said a path like `../NOTES.md` could slip past the only-paths hook. I ran the hook with that path,
+and it denied it. I also tested both agents' patterns with `node -e`, and both returned `false`. The patterns are
+anchored (`^tests/...`, `^(README|NOTES)\.md$`), so a path that starts with `..` can never match. The reviewer had
+read the `startsWith("..")` check but did not trace the anchored pattern next to it.
